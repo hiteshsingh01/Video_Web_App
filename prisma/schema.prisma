@@ -1,0 +1,122 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String            @id @default(uuid())
+  email        String            @unique
+  passwordHash String
+  role         String            @default("USER") // "USER" | "ADMIN"
+  name         String?
+  avatarUrl    String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  downloads    Download[]
+  history      DownloadHistory[]
+  settings     Settings?
+  aiRequests   AIRequest[]
+  sessions     Session[]
+}
+
+model Download {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url        String
+  title      String
+  thumbnail  String?
+  duration   String?
+  size       Float    @default(0) // Using Float to easily serialize large byte counts to JSON
+  downloaded Float    @default(0)
+  progress   Float    @default(0)
+  speed      Float    @default(0)
+  eta        Int      @default(0)
+  format     String
+  quality    String
+  status     String   @default("queued") // "queued" | "downloading" | "paused" | "error"
+  error      String?
+  category   String   @default("video")
+  site       String   @default("youtube")
+  author     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  queueIndex Int      @default(0)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model DownloadHistory {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url         String
+  title       String
+  thumbnail   String?
+  duration    String?
+  size        Float    @default(0)
+  format      String
+  quality     String
+  status      String   // "completed" | "failed" | "cancelled"
+  error       String?
+  category    String
+  site        String
+  author      String?
+  completedAt DateTime @default(now())
+  filePath    String?
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Settings {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultFormat         String   @default("mp4")
+  defaultQuality        String   @default("1080p")
+  autoResume            Boolean  @default(true)
+  maxParallelDownloads  Int      @default(3)
+  speedLimit            Float    @default(0) // 0 = unlimited KB/s
+  downloadFolder        String   @default("C:/Downloads/MideaDownloads")
+  enableNotifications   Boolean  @default(true)
+  webhookUrl            String?
+}
+
+model AIRequest {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url       String
+  prompt    String?
+  response  String   // JSON string of analysis response
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AnalyticsSummary {
+  id                   String   @id @default(uuid())
+  date                 DateTime @default(now())
+  totalDownloads       Int      @default(0)
+  completedDownloads   Int      @default(0)
+  totalBytesDownloaded Float    @default(0)
+  siteStats            String   // JSON string of site counts/percentages
+  formatStats          String   // JSON string of format counts/percentages
+}

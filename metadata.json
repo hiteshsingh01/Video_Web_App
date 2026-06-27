@@ -1,0 +1,6 @@
+{
+  "name": "Midea Downloader",
+  "description": "An enterprise-grade cloud-based media downloader with high performance, advanced queues, analytics, and an integrated Gemini AI Studio for content creators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
