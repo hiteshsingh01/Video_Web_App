@@ -15,6 +15,10 @@ import { WebSocketService } from "./server/websocket/websocket.service";
 import { apiRouter } from "./server/api";
 import { errorHandler } from "./server/utils/errors";
 import { BinaryManager } from "./server/downloader/binary.manager";
+import { DownloadHealthMonitor } from "./server/downloader/health.monitor";
+import { MetadataCache } from "./server/downloader/metadata.cache";
+import { UpdateManager } from "./server/downloader/update.manager";
+import { ReleaseMetadataManager } from "./server/downloader/release-metadata.manager";
 
 async function bootServer() {
   const app = express();
@@ -23,6 +27,9 @@ async function bootServer() {
 
   // 1. Initialize dedicated storage vaults programmatically
   StorageService.init();
+
+  // Generate version and build info metadata in /release
+  ReleaseMetadataManager.generateMetadataFiles();
 
   // Trigger download of system binaries asynchronously on boot to ensure prompt engine readiness
   BinaryManager.downloadAll().catch((err) => {
@@ -80,6 +87,16 @@ async function bootServer() {
 
   // 9. Sync background download queue on startup
   await QueueManager.syncOnStartup();
+
+  // 9.2 Initialize Enterprise Health Monitor & Metadata Cache
+  try {
+    MetadataCache.init();
+    DownloadHealthMonitor.start();
+    UpdateManager.initSimulatedVersions();
+    console.log("ℹ️ [Startup] Enterprise health monitor, metadata cache, and update manager initialized successfully.");
+  } catch (err: any) {
+    console.error("❌ [Startup] Failed to initialize health monitor or metadata cache:", err.message);
+  }
 
   // 9.5 Start scheduler monitoring
   try {

@@ -9,6 +9,7 @@ import { aiRouter } from "./ai.routes";
 import { systemRouter } from "./system.routes";
 import { browserRouter } from "./browser.routes";
 import { platformRouter } from "./platform.routes";
+import { updateRouter } from "./update.routes";
 
 const router = Router();
 
@@ -22,6 +23,7 @@ router.use("/ai", aiRouter);
 router.use("/system", systemRouter);
 router.use("/browser", browserRouter);
 router.use("/platform", platformRouter);
+router.use("/update", updateRouter);
 
 export const apiRouter = router;
 export default apiRouter;

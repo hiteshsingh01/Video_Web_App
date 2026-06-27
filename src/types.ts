@@ -60,4 +60,12 @@ export interface SystemSettings {
   downloadFolder: string;
   enableNotifications: boolean;
   webhookUrl: string;
+  // Phase 4.4 Desktop Release fields
+  firstRunCompleted?: boolean;
+  checkUpdatesOnStartup?: boolean;
+  launchOnStartup?: boolean;
+  openFolderOnComplete?: boolean;
+  minimizeToTray?: boolean;
+  rememberWindowSize?: boolean;
+  rememberWindowPosition?: boolean;
 }

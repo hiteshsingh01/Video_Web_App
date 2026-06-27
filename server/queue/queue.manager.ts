@@ -194,13 +194,22 @@ export class QueueManager {
   static async syncOnStartup() {
     console.log("[QueueManager] Performing system synchronization on startup...");
     try {
+      const settings = ExtendedSettingsManager.load();
       const active = await DownloadRepository.findAllActive();
       
-      // Reset any stuck "downloading" states back to "queued" on system startup
-      for (const item of active) {
-        if (item.status === "downloading") {
-          console.log(`- Resetting download ${item.id} ("${item.title}") status to "queued"`);
-          await DownloadRepository.update(item.id, { status: "queued", speed: 0, eta: 0 });
+      if (settings.crashRecoveryEnabled) {
+        console.log("[QueueManager] Crash recovery is enabled. Restoring states...");
+        // Reset any stuck states back to "queued" or "paused" on system startup
+        for (const item of active) {
+          if (item.status === "downloading" || item.status === "preparing" || item.status === "post_processing") {
+            if (settings.resumeOnStartup) {
+              console.log(`- Recovering and resuming download ${item.id} ("${item.title}"): Setting status to "queued"`);
+              await DownloadRepository.update(item.id, { status: "queued", speed: 0, eta: 0 });
+            } else {
+              console.log(`- Recovering download ${item.id} ("${item.title}"): Setting status to "paused"`);
+              await DownloadRepository.update(item.id, { status: "paused", speed: 0, eta: 0 });
+            }
+          }
         }
       }
 

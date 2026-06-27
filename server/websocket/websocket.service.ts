@@ -141,4 +141,20 @@ export class WebSocketService {
       }
     });
   }
+
+  /**
+   * Returns WebSocket service connection statistics.
+   */
+  static getStats() {
+    let connectionCount = 0;
+    this.clients.forEach((sockets) => {
+      connectionCount += sockets.length;
+    });
+
+    return {
+      initialized: this.wss !== null,
+      activeUsers: this.clients.size,
+      totalConnections: connectionCount,
+    };
+  }
 }

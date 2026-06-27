@@ -1,0 +1,25 @@
+MIDEA DOWNLOADER END USER LICENSE AGREEMENT (EULA)
+
+IMPORTANT: PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING OR USING THE SOFTWARE.
+
+This End User License Agreement ("Agreement") is a legal agreement between you (either an individual or a single entity) and Midea Group ("Publisher") for the Midea Downloader desktop application and associated offline binaries ("Software").
+
+1. LICENSE GRANT
+Publisher grants you a non-exclusive, non-transferable license to install and use the Software on devices owned or controlled by you, solely for internal or personal media backup and archival operations, subject to the terms of this Agreement.
+
+2. RESTRICTIONS
+You shall not:
+- Modify, adapt, translate, or reverse engineer any portion of the Software.
+- Distribute, rent, lease, sublicense, or lend the Software to any third party.
+- Use the Software for any unlawful activity, infringement of intellectual property, or in violation of third-party content terms of service.
+
+3. INTELLECTUAL PROPERTY
+All copyrights, trademarks, patent rights, and other intellectual property rights in and to the Software are owned solely by Midea Group. This Software is protected by international copyright laws and treaty provisions.
+
+4. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND. TO THE MAXIMUM EXTENT PERMITTED BY LAW, PUBLISHER DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+5. LIMITATION OF LIABILITY
+IN NO EVENT SHALL PUBLISHER BE LIABLE FOR ANY DAMAGES WHATSOEVER (INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF BUSINESS PROFITS, BUSINESS INTERRUPTION, LOSS OF BUSINESS INFORMATION, OR OTHER PECUNIARY LOSS) ARISING OUT OF THE USE OF OR INABILITY TO USE THIS PRODUCT.
+
+Copyright © 2026 Midea Group. All rights reserved.

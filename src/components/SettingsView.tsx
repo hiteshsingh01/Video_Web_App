@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Sliders, Save, Folder, RefreshCw, AlertCircle, ToggleLeft, ToggleRight, Sparkles, Check, Key, ShieldCheck, HelpCircle, Terminal, Cpu, Globe } from "lucide-react";
+import { Sliders, Save, Folder, RefreshCw, AlertCircle, ToggleLeft, ToggleRight, Sparkles, Check, Key, ShieldCheck, HelpCircle, Terminal, Cpu, Globe, Monitor, AppWindow } from "lucide-react";
 import { SystemSettings, DownloadFormat, DownloadQuality } from "../types";
 
 interface SettingsViewProps {
@@ -36,6 +36,60 @@ export default function SettingsView({ settings, onSaveSettings }: SettingsViewP
   const [testing, setTesting] = useState(false);
   const [testUrl, setTestUrl] = useState("https://www.youtube.com/watch?v=kJQP7kiw5Fk");
   const [browserFeedback, setBrowserFeedback] = useState<any>(null);
+
+  // Enterprise operations states
+  const [cleaning, setCleaning] = useState(false);
+  const [cleaningFeedback, setCleaningFeedback] = useState<string | null>(null);
+  const [clearingCache, setClearingCache] = useState(false);
+  const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
+
+  const handleCleanTempFiles = async () => {
+    setCleaning(true);
+    setCleaningFeedback(null);
+    try {
+      const res = await fetch("/api/system/cleanup", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("zarek_token") || ""}`
+        }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCleaningFeedback(`Cleanup success! Deleted ${data.deletedCount} files (${data.formattedFreedSize} freed).`);
+      } else {
+        setCleaningFeedback(`Cleanup failed: ${data.message || "Unknown error"}`);
+      }
+    } catch (err: any) {
+      setCleaningFeedback(`Cleanup error: ${err.message}`);
+    } finally {
+      setCleaning(false);
+      setTimeout(() => setCleaningFeedback(null), 6000);
+    }
+  };
+
+  const handleClearMetadataCache = async () => {
+    setClearingCache(true);
+    setCacheFeedback(null);
+    try {
+      const res = await fetch("/api/system/cache/clear", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("zarek_token") || ""}`
+        }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCacheFeedback("Metadata cache cleared successfully!");
+      } else {
+        setCacheFeedback(`Clear failed: ${data.message || "Unknown error"}`);
+      }
+    } catch (err: any) {
+      setCacheFeedback(`Clear error: ${err.message}`);
+    } finally {
+      setClearingCache(false);
+      setTimeout(() => setCacheFeedback(null), 6000);
+    }
+  };
 
   React.useEffect(() => {
     fetchBinaryStatus();
@@ -500,6 +554,173 @@ export default function SettingsView({ settings, onSaveSettings }: SettingsViewP
             </div>
           </div>
 
+          {/* Enterprise Reliability, Resume & Performance Settings (Phase 4.2) */}
+          <div className="bg-[#111827] border border-[#27272A] rounded-xl p-5 space-y-5">
+            <div className="pb-2 border-b border-[#27272A] flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                <Cpu className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold text-gray-200">Enterprise Reliability, Resume & Performance</h4>
+                <p className="text-[10px] text-gray-500">Auto-recovery, metadata cache, and background health monitor</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Crash Recovery */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Crash Recovery
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, crashRecoveryEnabled: !localSettings.crashRecoveryEnabled })}
+                  className="flex items-center justify-between bg-[#18181B] border border-[#27272A] rounded-lg p-2.5 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Auto-Recover Queue</span>
+                  {localSettings.crashRecoveryEnabled ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Restores active/paused downloads if application crashes.</p>
+              </div>
+
+              {/* Resume on Startup */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Resume On Startup
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, resumeOnStartup: !localSettings.resumeOnStartup })}
+                  className="flex items-center justify-between bg-[#18181B] border border-[#27272A] rounded-lg p-2.5 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Resume Partial Files</span>
+                  {localSettings.resumeOnStartup ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Resumes partial files on start rather than starting over.</p>
+              </div>
+
+              {/* Auto Recover Failed */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Auto-Recover Failed
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, autoRecoverFailed: !localSettings.autoRecoverFailed })}
+                  className="flex items-center justify-between bg-[#18181B] border border-[#27272A] rounded-lg p-2.5 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Recovery Attempts</span>
+                  {localSettings.autoRecoverFailed ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Retries failed or stalled jobs using health monitor.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-[#27272A]/40 pt-4">
+              {/* Metadata Cache Lifespan */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Metadata Cache Lifespan
+                </label>
+                <select
+                  value={localSettings.metadataCacheDuration || 300}
+                  onChange={(e) => setLocalSettings({ ...localSettings, metadataCacheDuration: Number(e.target.value) })}
+                  className="w-full bg-[#18181B] border border-[#27272A] rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-blue-500 text-gray-300 font-mono"
+                >
+                  <option value={60}>1 Minute</option>
+                  <option value={300}>5 Minutes</option>
+                  <option value={1800}>30 Minutes</option>
+                  <option value={3600}>1 Hour</option>
+                  <option value={86400}>24 Hours</option>
+                </select>
+                <p className="text-[9px] text-gray-500 leading-tight">Controls the lifespan of metadata cache for fast queries.</p>
+              </div>
+
+              {/* Health Monitor Interval */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Health Monitor Interval
+                </label>
+                <select
+                  value={localSettings.healthMonitorInterval || 60}
+                  onChange={(e) => setLocalSettings({ ...localSettings, healthMonitorInterval: Number(e.target.value) })}
+                  className="w-full bg-[#18181B] border border-[#27272A] rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-blue-500 text-gray-300 font-mono"
+                >
+                  <option value={15}>15 Seconds</option>
+                  <option value={30}>30 Seconds</option>
+                  <option value={60}>60 Seconds</option>
+                  <option value={120}>2 Minutes</option>
+                  <option value={300}>5 Minutes</option>
+                </select>
+                <p className="text-[9px] text-gray-500 leading-tight">Checks for stalled downloads and hung processes.</p>
+              </div>
+
+              {/* Auto Cleanup Schedule */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Temporary Cleanup Schedule
+                </label>
+                <select
+                  value={localSettings.autoCleanupSchedule || "24_hours"}
+                  onChange={(e) => setLocalSettings({ ...localSettings, autoCleanupSchedule: e.target.value })}
+                  className="w-full bg-[#18181B] border border-[#27272A] rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-blue-500 text-gray-300 font-mono"
+                >
+                  <option value="never">Never (Manual Only)</option>
+                  <option value="12_hours">Every 12 Hours</option>
+                  <option value="24_hours">Every 24 Hours</option>
+                  <option value="7_days">Every 7 Days</option>
+                </select>
+                <p className="text-[9px] text-gray-500 leading-tight">Auto-deletes inactive temporary files periodically.</p>
+              </div>
+            </div>
+
+            {/* Quick Operations panel */}
+            <div className="border-t border-[#27272A]/40 pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold text-gray-200">Manual Maintenance Operations</p>
+                <p className="text-[10px] text-gray-500 mt-0.5">Safely free up disk space or force metadata cache refresh.</p>
+              </div>
+
+              <div className="flex gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
+                {/* Temp folder manual cleanup */}
+                <button
+                  type="button"
+                  disabled={cleaning}
+                  onClick={handleCleanTempFiles}
+                  className="flex-1 sm:flex-initial text-[10px] uppercase tracking-wider font-mono font-semibold bg-[#18181B] text-gray-300 border border-[#27272A] hover:bg-gray-800 transition-all px-3 py-2 rounded-lg cursor-pointer"
+                >
+                  {cleaning ? "Cleaning..." : "Clean Temporary Storage"}
+                </button>
+
+                {/* Metadata cache manual clear */}
+                <button
+                  type="button"
+                  disabled={clearingCache}
+                  onClick={handleClearMetadataCache}
+                  className="flex-1 sm:flex-initial text-[10px] uppercase tracking-wider font-mono font-semibold bg-[#18181B] text-gray-300 border border-[#27272A] hover:bg-gray-800 transition-all px-3 py-2 rounded-lg cursor-pointer"
+                >
+                  {clearingCache ? "Clearing..." : "Clear Metadata Cache"}
+                </button>
+              </div>
+            </div>
+
+            {(cleaningFeedback || cacheFeedback) && (
+              <div className="bg-[#18181B] border border-[#27272A] text-xs text-blue-400 p-3 rounded-lg font-mono w-full">
+                {cleaningFeedback && <p>{cleaningFeedback}</p>}
+                {cacheFeedback && <p>{cacheFeedback}</p>}
+              </div>
+            )}
+          </div>
+
           {/* Browser Authentication Card (Phase 3.5 Enterprise) */}
           <div className="bg-[#111827] border border-[#27272A] rounded-xl p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#27272A]">
@@ -781,6 +1002,244 @@ export default function SettingsView({ settings, onSaveSettings }: SettingsViewP
                   <option value="all">Download Full Channel Archive</option>
                 </select>
                 <p className="text-[9px] text-gray-500 leading-tight">Action to perform when a channel link is submitted.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Release Updates & System Backup Center */}
+          <div className="bg-[#1c1c1f]/40 border border-[#27272A] rounded-2xl p-6 space-y-6 backdrop-blur-md">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
+                <RefreshCw className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-200">Release Updates & System Backup</h3>
+                <p className="text-[11px] text-gray-500">Configure auto-checks, channel streams, and manage backup restores.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Update Channel */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Update Release Channel
+                </label>
+                <select
+                  value={localSettings.updateChannel || "stable"}
+                  onChange={(e) => setLocalSettings({ ...localSettings, updateChannel: e.target.value })}
+                  className="w-full bg-[#111827] border border-[#27272A] rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-blue-500 text-gray-300 font-mono"
+                >
+                  <option value="stable">Stable Release Stream</option>
+                  <option value="beta">Beta Release Stream (Experimental)</option>
+                </select>
+                <p className="text-[9px] text-gray-500 leading-tight">Toggle whether you receive stable checked builds or early access beta releases.</p>
+              </div>
+
+              {/* Auto Check Updates */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Auto Check Updates
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, autoCheckUpdates: !localSettings.autoCheckUpdates })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Enable Periodic Updates Check</span>
+                  {localSettings.autoCheckUpdates ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Check for newer versions of core application and extraction binaries.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-[#27272A]/40 pt-4">
+              {/* Auto-Update yt-dlp */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Auto Update yt-dlp
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, autoUpdateYtdlp: !localSettings.autoUpdateYtdlp })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Auto-Update Extractor</span>
+                  {localSettings.autoUpdateYtdlp ? (
+                    <ToggleRight className="w-6 h-6 text-emerald-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Replace extractor binary on startup if verified.</p>
+              </div>
+
+              {/* Auto-Update FFmpeg */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Auto Update FFmpeg
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, autoUpdateFfmpeg: !localSettings.autoUpdateFfmpeg })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Auto-Update FFmpeg</span>
+                  {localSettings.autoUpdateFfmpeg ? (
+                    <ToggleRight className="w-6 h-6 text-emerald-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Upgrade codecs automatically when new versions are released.</p>
+              </div>
+
+              {/* Notify Only */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Notify Only
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, notifyOnly: !localSettings.notifyOnly })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Notify Only (No Auto Install)</span>
+                  {localSettings.notifyOnly ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Prompt you via system alerts instead of automated background installation.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Windows Desktop & Distribution Preferences */}
+          <div className="bg-[#1c1c1f]/40 border border-[#27272A] rounded-2xl p-6 space-y-6 backdrop-blur-md">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-500/10 rounded-xl text-blue-400">
+                <Monitor className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-200">Windows Desktop Release Settings</h3>
+                <p className="text-[11px] text-gray-500">Configure desktop behaviors, startup shortcuts, taskbar tray options, and geometry memory.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {/* Check Updates on Startup */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Check Updates on Startup
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, checkUpdatesOnStartup: !localSettings.checkUpdatesOnStartup })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Auto-Check on Boot</span>
+                  {localSettings.checkUpdatesOnStartup ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Scan for new releases whenever the desktop app boots.</p>
+              </div>
+
+              {/* Launch on Windows Startup */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Launch on Windows Startup
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, launchOnStartup: !localSettings.launchOnStartup })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Run on Windows Boot</span>
+                  {localSettings.launchOnStartup ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Automatically launch the program minimized when Windows starts.</p>
+              </div>
+
+              {/* Open Download Folder after completion */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Post-Download Actions
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, openFolderOnComplete: !localSettings.openFolderOnComplete })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Open Folder on Complete</span>
+                  {localSettings.openFolderOnComplete ? (
+                    <ToggleRight className="w-6 h-6 text-emerald-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Reveal downloaded files in Windows File Explorer automatically.</p>
+              </div>
+
+              {/* Minimize to Tray */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Tray System (Future-ready)
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, minimizeToTray: !localSettings.minimizeToTray })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Minimize to System Tray</span>
+                  {localSettings.minimizeToTray ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Keep engine active in system tray background instead of exiting.</p>
+              </div>
+
+              {/* Remember Window Size */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Window Geometry Memory
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, rememberWindowSize: !localSettings.rememberWindowSize })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Remember Window Size</span>
+                  {localSettings.rememberWindowSize ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Save precise width and height specs for successive launches.</p>
+              </div>
+
+              {/* Remember Window Position */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider font-mono">
+                  Window Coordinate Memory
+                </label>
+                <div 
+                  onClick={() => setLocalSettings({ ...localSettings, rememberWindowPosition: !localSettings.rememberWindowPosition })}
+                  className="flex items-center justify-between bg-[#111827] border border-[#27272A] rounded-lg p-2 cursor-pointer hover:bg-[#1f2937]/30 transition-all text-xs text-gray-300"
+                >
+                  <span>Remember Position</span>
+                  {localSettings.rememberWindowPosition ? (
+                    <ToggleRight className="w-6 h-6 text-blue-400" />
+                  ) : (
+                    <ToggleLeft className="w-6 h-6 text-gray-500" />
+                  )}
+                </div>
+                <p className="text-[9px] text-gray-500 leading-tight">Keep track of absolute screen positions (X and Y offsets) on close.</p>
               </div>
             </div>
           </div>

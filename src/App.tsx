@@ -7,7 +7,10 @@ import HistoryView from "./components/HistoryView";
 import AIStudioView from "./components/AIStudioView";
 import AnalyticsView from "./components/AnalyticsView";
 import SettingsView from "./components/SettingsView";
+import DiagnosticsView from "./components/DiagnosticsView";
 import AuthPanel from "./components/AuthPanel";
+import AboutModal from "./components/AboutModal";
+import WelcomeWizardModal from "./components/WelcomeWizardModal";
 import { DownloadItem, AnalyticsStats, SystemSettings, DownloadFormat, DownloadQuality } from "./types";
 
 export default function App() {
@@ -26,6 +29,8 @@ export default function App() {
     webhookUrl: "",
   });
   const [authChecking, setAuthChecking] = useState(true);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
 
   // Authenticated API request helper
   const apiFetch = async (url: string, options: RequestInit = {}) => {
@@ -99,6 +104,9 @@ export default function App() {
       if (response.ok) {
         const data = await response.json();
         setSettings(data);
+        if (data.firstRunCompleted === false) {
+          setIsWelcomeOpen(true);
+        }
       }
     } catch (error) {
       console.error("Error fetching settings:", error);
@@ -259,6 +267,7 @@ export default function App() {
         activeCount={activeQueueCount}
         user={user}
         onLogout={handleLogout}
+        onShowAbout={() => setIsAboutOpen(true)}
       />
 
       {/* Main Panel */}
@@ -302,8 +311,22 @@ export default function App() {
           {currentTab === "settings" && (
             <SettingsView settings={settings} onSaveSettings={handleSaveSettings} />
           )}
+
+          {currentTab === "diagnostics" && <DiagnosticsView />}
         </main>
       </div>
+
+      {/* Modals & Wizards */}
+      <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+      
+      <WelcomeWizardModal 
+        isOpen={isWelcomeOpen} 
+        currentSettings={settings} 
+        onClose={(completedSettings) => {
+          handleSaveSettings(completedSettings);
+          setIsWelcomeOpen(false);
+        }} 
+      />
     </div>
   );
 }

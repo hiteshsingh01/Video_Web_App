@@ -14,6 +14,29 @@ export interface ExtendedSettings {
   browserAuthEnabled: boolean;
   lastBrowserVerification: string;
   browserSessionStatus: "active" | "expired" | "not_configured" | "unsupported";
+  // Phase 4.2 fields
+  resumeOnStartup: boolean;
+  autoRecoverFailed: boolean;
+  metadataCacheDuration: number; // in seconds
+  tempCleanupOnStartup: boolean;
+  crashRecoveryEnabled: boolean;
+  healthMonitorInterval: number; // in seconds
+  autoCleanupSchedule: "never" | "12_hours" | "24_hours" | "7_days";
+  // Phase 4.3 Update fields
+  autoCheckUpdates: boolean;
+  autoUpdateYtdlp: boolean;
+  autoUpdateFfmpeg: boolean;
+  notifyOnly: boolean;
+  updateChannel: "stable" | "beta";
+  ignoredVersions: string[];
+  // Phase 4.4 Desktop Release & First Run fields
+  checkUpdatesOnStartup: boolean;
+  launchOnStartup: boolean;
+  openFolderOnComplete: boolean;
+  minimizeToTray: boolean;
+  rememberWindowSize: boolean;
+  rememberWindowPosition: boolean;
+  firstRunCompleted: boolean;
 }
 
 const DEFAULT_EXTENDED_SETTINGS: ExtendedSettings = {
@@ -29,6 +52,29 @@ const DEFAULT_EXTENDED_SETTINGS: ExtendedSettings = {
   browserAuthEnabled: false,
   lastBrowserVerification: "",
   browserSessionStatus: "not_configured",
+  // Phase 4.2 defaults
+  resumeOnStartup: true,
+  autoRecoverFailed: true,
+  metadataCacheDuration: 3600, // 1 hour
+  tempCleanupOnStartup: true,
+  crashRecoveryEnabled: true,
+  healthMonitorInterval: 60, // 60 seconds
+  autoCleanupSchedule: "24_hours", // daily
+  // Phase 4.3 defaults
+  autoCheckUpdates: true,
+  autoUpdateYtdlp: false,
+  autoUpdateFfmpeg: false,
+  notifyOnly: true,
+  updateChannel: "stable",
+  ignoredVersions: [],
+  // Phase 4.4 defaults
+  checkUpdatesOnStartup: true,
+  launchOnStartup: false,
+  openFolderOnComplete: true,
+  minimizeToTray: false,
+  rememberWindowSize: true,
+  rememberWindowPosition: true,
+  firstRunCompleted: false,
 };
 
 export class ExtendedSettingsManager {

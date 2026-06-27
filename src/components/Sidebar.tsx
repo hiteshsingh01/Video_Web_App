@@ -1,5 +1,5 @@
 import React from "react";
-import { Download, ListOrdered, History, Sparkles, BarChart3, Settings, ShieldAlert, LogOut } from "lucide-react";
+import { Download, ListOrdered, History, Sparkles, BarChart3, Settings, ShieldAlert, LogOut, Info } from "lucide-react";
 
 interface SidebarProps {
   currentTab: string;
@@ -7,9 +7,10 @@ interface SidebarProps {
   activeCount: number;
   user: { name?: string; email: string; role: string; avatarUrl?: string } | null;
   onLogout: () => void;
+  onShowAbout: () => void;
 }
 
-export default function Sidebar({ currentTab, setCurrentTab, activeCount, user, onLogout }: SidebarProps) {
+export default function Sidebar({ currentTab, setCurrentTab, activeCount, user, onLogout, onShowAbout }: SidebarProps) {
   const menuItems = [
     { id: "downloader", label: "Downloader", icon: Download },
     { id: "queue", label: "Queue", icon: ListOrdered, badge: activeCount > 0 ? activeCount : undefined },
@@ -17,6 +18,7 @@ export default function Sidebar({ currentTab, setCurrentTab, activeCount, user, 
     { id: "ai-studio", label: "AI Studio", icon: Sparkles, accent: true },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "settings", label: "Settings", icon: Settings },
+    { id: "diagnostics", label: "Diagnostics", icon: ShieldAlert },
   ];
 
 
@@ -90,13 +92,22 @@ export default function Sidebar({ currentTab, setCurrentTab, activeCount, user, 
               </div>
             </div>
           </div>
-          <button
-            onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-[#18181B] hover:bg-red-950/40 hover:text-red-400 hover:border-red-500/20 border border-[#27272A] rounded-lg text-xs font-medium text-gray-400 transition-all duration-200 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={onShowAbout}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 bg-[#18181B] hover:bg-[#1f2937] border border-[#27272A] rounded-lg text-[11px] font-medium text-gray-400 transition-all duration-200 cursor-pointer"
+            >
+              <Info className="w-3.5 h-3.5" />
+              <span>About</span>
+            </button>
+            <button
+              onClick={onLogout}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 bg-[#18181B] hover:bg-red-950/40 hover:text-red-400 hover:border-red-500/20 border border-[#27272A] rounded-lg text-[11px] font-medium text-gray-400 transition-all duration-200 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       )}
 

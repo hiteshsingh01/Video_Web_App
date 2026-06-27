@@ -6,6 +6,7 @@ import { StorageService } from "../storage/storage.service";
 import { BinaryManager } from "./binary.manager";
 import { SessionManager } from "./session.manager";
 import { ExtendedSettingsManager } from "../database/extended-settings";
+import { MetadataCache } from "./metadata.cache";
 
 const execFileAsync = promisify(execFile);
 
@@ -74,6 +75,12 @@ export class YtDlpWrapper {
    * Retrieves metadata of a given URL.
    */
   static async getMetadata(url: string, useBrowserCookies: boolean = false, isRetry: boolean = false): Promise<YtDlpMetadata> {
+    // Check Cache First
+    const cached = MetadataCache.get<YtDlpMetadata>(url);
+    if (cached) {
+      return cached;
+    }
+
     const resolved = await BinaryManager.resolveBinary("ytdlp");
     if (resolved.source === "none") {
       throw new Error("yt-dlp binary is not available. Please install binaries in settings first.");
@@ -129,7 +136,7 @@ export class YtDlpWrapper {
 
       const isPlaylist = data._type === "playlist";
 
-      return {
+      const metadata: YtDlpMetadata = {
         title: data.title || "Unknown Title",
         author: data.uploader || data.channel || "Unknown Author",
         duration: this.formatSeconds(data.duration || 0),
@@ -151,6 +158,11 @@ export class YtDlpWrapper {
         isPlaylist,
         playlistCount: isPlaylist ? (data.entries?.length || data.playlist_count || 0) : undefined,
       };
+
+      // Save to Cache
+      MetadataCache.set(url, metadata);
+
+      return metadata;
     } catch (err: any) {
       console.error("[yt-dlp] Failed to extract live metadata:", err.message);
       
@@ -199,6 +211,12 @@ export class YtDlpWrapper {
    * Retrieves flat playlist/channel metadata (titles, durations, urls of entries).
    */
   static async getFlatPlaylistMetadata(url: string, useBrowserCookies: boolean = false, isRetry: boolean = false): Promise<any> {
+    // Check Cache First
+    const cached = MetadataCache.get<any>(url);
+    if (cached) {
+      return cached;
+    }
+
     const resolved = await BinaryManager.resolveBinary("ytdlp");
     if (resolved.source === "none") {
       throw new Error("yt-dlp binary is not available. Please install binaries in settings first.");
@@ -251,13 +269,18 @@ export class YtDlpWrapper {
         };
       });
 
-      return {
+      const result = {
         title: data.title || "Unknown Playlist/Channel",
         uploader: data.uploader || data.channel || data.author || "Unknown Creator",
         videoCount: entries.length || data.playlist_count || 0,
         entries,
         platform: url.includes("youtube.com") || url.includes("youtu.be") ? "youtube" : "unknown"
       };
+
+      // Save to Cache
+      MetadataCache.set(url, result);
+
+      return result;
     } catch (err: any) {
       console.error("[yt-dlp] Failed to extract flat playlist metadata:", err.message);
       const errorMsg = err.stderr || err.message || "";

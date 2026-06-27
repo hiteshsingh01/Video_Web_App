@@ -16,6 +16,13 @@ export class DownloadWorker {
   private static activeJobs: Map<string, boolean> = new Map();
 
   /**
+   * Returns a list of active job IDs currently processing in-memory.
+   */
+  public static getActiveJobIds(): string[] {
+    return Array.from(this.activeJobs.keys());
+  }
+
+  /**
    * Spawns a background worker thread to process a download job.
    */
   static async startJob(downloadId: string) {
